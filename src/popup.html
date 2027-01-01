@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Booth Hide Filter</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  body:not(.side) { width: 340px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 15px; }
+  #stats { margin: 0; color: var(--sub); font-size: 12px; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  fieldset:disabled { opacity: .45; }
+  .group { padding: 5px 16px; border-bottom: 1px solid var(--line); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+  .body { display: grid; gap: 4px; margin-top: 3px; }
+  .line input[type="number"], .line select { min-height: 28px; padding-top: 1px; padding-bottom: 1px; }
+  .line { display: flex; align-items: center; gap: 6px; }
+  .line.sw { justify-content: space-between; }
+  .note { margin: 0; color: var(--sub); font-size: 12px; }
+  footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 16px 6px; }
+  [data-update] { margin: 0; font-size: 12px; font-weight: 600; }
+  [data-update]:not([hidden]) + #stats { display: none; }
+  a { color: var(--link); }
+  .ext { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 6px; color: var(--sub); font-size: 12px; white-space: nowrap; }
+  .ext button { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
+  footer .btn { padding-left: 6px; padding-right: 6px; }
+  header > div { flex: 1; min-width: 0; }
+  header .btn { min-height: 28px; padding: 1px 10px; margin-right: 12px; font-size: 12px; }
+  body:not(.side) :is(.views, #mini), .side #pin { display: none; }
+  .views { display: flex; position: sticky; top: 0; z-index: 1; background: var(--card); border-bottom: 1px solid var(--line); }
+  .views button { flex: 1; min-height: 40px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--sub); }
+  .views button[aria-selected="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+  #mini { padding: 12px 16px; }
+  #find { width: 100%; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .chip { min-height: 30px; padding: 0 11px; border: 1px solid var(--field); border-radius: 15px; background: var(--card); font-size: 12px; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  #rows { margin: 0; padding: 0; list-style: none; }
+  #rows li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #rows img, .noimg { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; object-fit: cover; background: var(--hover); color: var(--sub); }
+  #rows a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink); font-size: 13px; line-height: 1.4; text-decoration: none; overflow-wrap: anywhere; }
+  #rows a:hover { text-decoration: underline; }
+  #rows .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rows .btn { min-height: 30px; padding: 2px 8px; font-size: 12px; }
+  #none { padding: 28px 0; text-align: center; color: var(--sub); }
+  #more { display: block; margin: 12px auto; }
+  #done { position: fixed; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 8px; background: var(--accent); color: var(--on-accent); }
+  #done button { flex: none; padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title">Booth Hide Filter</h1><p data-update role="status" hidden></p><p id="stats" role="status"></p></div>
+  <button type="button" class="btn" id="pin" hidden>横に固定</button>
+  <input type="checkbox" class="switch" data-key="enabled" aria-labelledby="title">
+</header>
+<div class="views" role="tablist" aria-label="表示の切り替え">
+  <button type="button" role="tab" data-view="menu" aria-controls="menu">メニュー</button>
+  <button type="button" role="tab" data-view="mini" aria-controls="mini">非表示リスト</button>
+</div>
+<section id="mini">
+  <input type="search" id="find" placeholder="商品名・ショップ名で絞り込み" aria-label="絞り込み">
+  <div class="kinds" role="group" aria-label="リストの種類"></div>
+  <ul id="rows"></ul>
+  <p id="none" hidden></p>
+  <button type="button" class="btn" id="more" hidden>さらに表示</button>
+  <div id="done" role="status" hidden><span></span><button type="button" id="undo">元に戻す</button></div>
+</section>
+<div id="menu">
+<fieldset id="all">
+  <div class="group">
+    <label class="head">スキ数が少ない商品を非表示<input type="checkbox" class="switch" data-key="likesEnabled"></label>
+    <div class="body" data-needs="likesEnabled">
+      <label class="line">スキ <input type="number" min="0" max="999999" data-key="likesMax"> 以下を非表示</label>
+    </div>
+  </div>
+  <div class="group">
+    <label class="head">AI Slopを判定<input type="checkbox" class="switch" data-key="aiEnabled"></label>
+    <div class="body" data-needs="aiEnabled">
+      <label class="line"><input type="number" min="1" max="100" data-key="aiWarnAt"> 点以上に警告文を表示</label>
+      <div class="line sw">
+        <label class="line"><input type="number" min="1" max="100" data-key="aiHideAt"> 点以上は非表示</label>
+        <input type="checkbox" class="switch" data-key="aiHide" aria-label="点数の高い商品を非表示にする">
+      </div>
+      <label class="line sw">判定の理由の説明
+        <select data-key="whyDetail">
+          <option value="short">簡単に</option>
+          <option value="full">詳しく</option>
+        </select>
+      </label>
+      <label class="line sw">出品頻度も判断材料にする<input type="checkbox" class="switch" data-key="aiFrequency"></label>
+    </div>
+  </div>
+  <div class="group">
+    <label class="head">似たサムネイルを非表示<input type="checkbox" class="switch" data-key="thumbEnabled"></label>
+    <div class="body" data-needs="thumbEnabled">
+      <label class="line">判定の厳しさ
+        <select data-key="thumbLevel">
+          <option value="strict">ほぼ同じ画像だけ</option>
+          <option value="normal">標準</option>
+          <option value="loose">少し似ているものも</option>
+        </select>
+      </label>
+      <p class="note">自分で非表示にした商品の画像と比べます。</p>
+    </div>
+  </div>
+  <div class="group">
+    <div class="head">一覧や検索結果のほかに使う場所</div>
+    <div class="body">
+      <label class="line sw">あなたにおすすめの商品<input type="checkbox" class="switch" data-key="inRecommend"></label>
+      <label class="line sw">フォローしているショップの新着<input type="checkbox" class="switch" data-key="inFollow"></label>
+    </div>
+  </div>
+  <div class="group">
+    <label class="line sw">非表示の商品
+      <select data-key="mode">
+        <option value="hide">一覧から消す</option>
+        <option value="dim">薄く表示する</option>
+      </select>
+    </label>
+  </div>
+</fieldset>
+</div>
+<footer><button type="button" class="btn primary" id="open">非表示リストを開く</button><button type="button" class="btn" id="files">保存と読み込み</button></footer>
+<div class="ext"><span data-version></span><a data-github target="_blank" rel="noreferrer">GitHub</a><button type="button" data-act="check">更新を確認</button><button type="button" data-act="reload">再読み込み</button></div>
+<script src="common.js"></script>
+<script src="popup.js"></script>
+<script src="update.js"></script>
+<script src="mini.js"></script>
+</body>
+</html>

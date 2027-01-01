@@ -1,0 +1,91 @@
+{
+  "manifest_version": 3,
+  "name": "Booth Hide Filter",
+  "version": "1.0",
+  "description": "BOOTHの一覧から、AI Slopの可能性がある商品・スキ数が少ない商品・似たサムネイルの商品を見分けて非表示にします。非表示リストの管理もできます。",
+  "homepage_url": "https://github.com/hiruneru4/booth-hide-filter",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Booth Hide Filter",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "side.html"
+  },
+  "options_ui": {
+    "page": "lists.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "sidePanel"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://booth.pm/*",
+        "https://*.booth.pm/*"
+      ],
+      "exclude_matches": [
+        "https://accounts.booth.pm/*",
+        "https://manage.booth.pm/*",
+        "https://checkout.booth.pm/*",
+        "https://api.booth.pm/*"
+      ],
+      "js": [
+        "common.js",
+        "detector.js",
+        "thumb.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://accounts.booth.pm/dashboard*"
+      ],
+      "js": [
+        "common.js",
+        "detector.js",
+        "thumb.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://accounts.booth.pm/hidden_shops*"
+      ],
+      "js": [
+        "common.js",
+        "native.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "minimum_chrome_version": "116",
+  "host_permissions": [
+    "https://booth.pm/*",
+    "https://*.booth.pm/*",
+    "https://booth.pximg.net/*"
+  ]
+}

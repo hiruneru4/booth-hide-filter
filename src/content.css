@@ -1,0 +1,42 @@
+/* 一覧のカードに付ける要素。BOOTH側のスタイルとぶつからないよう bf- で始める */
+html:not(.bf-reveal) [data-bf-hidden] { display: none !important; }
+html.bf-reveal [data-bf-hidden] .item-card__wrap, html.bf-reveal .item-card-wrapper[data-bf-hidden] { opacity: .32; transition: opacity .15s; }
+html.bf-reveal [data-bf-hidden] .item-card__wrap:hover, html.bf-reveal .item-card-wrapper[data-bf-hidden]:hover { opacity: .9; }
+
+.bf-wrap { position: relative; }
+
+.bf-btn {
+  position: absolute; top: 6px; right: 6px; z-index: 5;
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(38, 48, 58, .82); color: #fff;
+  opacity: 0; transition: opacity .12s;
+}
+/* 音声つきの商品は右上にBOOTHの試聴ボタンがあるので、その下に置く */
+.bf-wrap:has(.js-mini-player-button) > .bf-btn { top: 48px; }
+.bf-btn svg { width: 18px; height: 18px; }
+.bf-wrap:hover > .bf-btn, .bf-btn:focus-visible, .bf-btn[aria-expanded="true"] { opacity: 1; }
+.bf-btn:hover { background: #26303a; }
+.bf-btn:focus-visible { outline: 2px solid #fff; box-shadow: 0 0 0 4px #26303a; }
+@media (hover: none) { .bf-btn { opacity: .85; } }
+
+/* 「AI Slopの可能性があります」。画像の下端に重ねるだけなので、カードの高さや並びは変わらない */
+.bf-anchor { position: relative; }
+.bf-anchor > .bf-notice { margin: 0; }
+.bf-notice {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none;
+  box-sizing: border-box; padding: 4px 6px; text-align: center;
+  font: 700 11px/1.35 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: rgba(255, 226, 171, .95); color: #4f2c00; white-space: pre-line;
+}
+/* 「非表示にしない」ショップの商品で、気になる点がないとき */
+.bf-notice.bf-plain { background: rgba(255, 255, 255, .92); color: #26303a; font-weight: 400; }
+/* 商品ページの商品名の下 */
+.bf-item-notice {
+  display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 12px; border: 0; border-radius: 6px;
+  font: 700 13px/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; text-align: left; cursor: pointer;
+  background: #ffe2ab; color: #4f2c00;
+}
+.bf-item-notice small { font-weight: 400; font-size: 12px; margin-left: 8px; text-decoration: underline; white-space: nowrap; }
+.bf-item-notice:focus-visible { outline: 2px solid #4f2c00; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .bf-btn, html.bf-reveal .item-card__wrap, html.bf-reveal .item-card-wrapper { transition: none; } }
